@@ -1,11 +1,12 @@
 /* Offline support: everything the app needs is cached on install.
  * Bump CACHE on every release, or installed phones keep the old version. */
-const CACHE = "katantanim-v2";
+const CACHE = "katantanim-v3";
 const SHELL = [
   "./",
   "index.html",
   "css/app.css",
   "js/data.js",
+  "js/data-en.js",
   "js/audio.js",
   "js/store.js",
   "js/app.js",

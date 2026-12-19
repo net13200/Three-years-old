@@ -48,7 +48,7 @@
   }
 
   function newSettings() {
-    return { name: "", gender: "m", rate: 0.85, voiceHe: "", skills: allOn() };
+    return { name: "", lang: "en", gender: "m", rate: 0.85, voiceHe: "", voiceEn: "", skills: allOn() };
   }
 
   const skill = (id) => state.progress.skills[id];

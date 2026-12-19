@@ -326,12 +326,22 @@
     },
     placeNow: (a, where) => `עַכְשָׁיו ${a.the} ${where}.`,
     placeYes: (a, where) => `${a.the} ${where}!`,
+    sgYes: (it) => `${it.sg}!`,
+  };
+
+  // Words the child sees on screen.
+  const UI = {
+    hello: (name) => `שָׁלוֹם ${name}!`,
+    bravo: (name) => `כׇּל הַכָּבוֹד ${name}!`,
   };
 
   // Stickers awarded at the end of a session.
   const STICKERS = ["🦁", "🐘", "🦒", "🐼", "🐨", "🐯", "🦊", "🐰", "🐻", "🐵", "🦄", "🐙", "🦀", "🐳", "🐬", "🦉", "🐧", "🦜", "🦖", "🚂", "🚒", "🚁", "🌈", "🍉", "🍦", "🎂", "🪁", "🚀"];
 
-  App.data = {
+  App.dataHe = App.data = {
+    lang: "he",
+    NUM: NUM_HE,
+    UI,
     NUM_HE, NUM_HE_M, NUM_HE_F, THIS, ITEMS, COLORS, SHAPES, ANIMALS, CATEGORIES, EMOTIONS, BODY,
     PLACE_OBJECTS, PLACE_ANIMALS, TOPICS, SKILL_INFO, PHRASES, ALREADY, T, STICKERS, qtyHe,
   };

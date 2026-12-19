@@ -52,7 +52,7 @@ function check(cond, msg) {
   if (!cond) throw new Error("FAILED: " + msg);
   console.log("  ok -", msg);
 }
-const PRAISE = ["כׇּל הַכָּבוֹד!", "יָפֶה מְאוֹד!", "מְצֻיָּן!", "נָכוֹן!", "יוֹפִי!"];
+const PRAISE = ["כׇּל הַכָּבוֹד!", "יָפֶה מְאוֹד!", "מְצֻיָּן!", "נָכוֹן!", "יוֹפִי!", "Well done!", "Very good!", "Great job!", "That's right!", "Awesome!"];
 
 (async () => {
   const browser = await chromium.launch();
@@ -107,6 +107,9 @@ const PRAISE = ["כׇּל הַכָּבוֹד!", "יָפֶה מְאוֹד!", "מ�
   await page.waitForSelector(".welcome");
   await shot("01-welcome");
   await page.click("#go");
+  check(await page.$eval('#lang .on', (b) => b.dataset.v) === "en", "English is the default language");
+  check(await page.$eval('#gender-field', (e) => e.hidden), "boy/girl choice is hidden in English");
+  await page.click('#lang button[data-v="he"]');
   await page.fill("#name", "נועה");
   await page.click('#gender button[data-v="f"]');
   await shot("02-settings");
@@ -279,6 +282,74 @@ const PRAISE = ["כׇּל הַכָּבוֹד!", "יָפֶה מְאוֹד!", "מ�
   await page.click("#back");
   await page.waitForSelector("#play");
   check(!(await page.$('.topic[data-skill="memory"]')), "a skill turned off is not on the home screen");
+
+  // ---------- English ----------
+  console.log("english");
+  const openParent = async () => {
+    const lb = await (await page.$("#lock")).boundingBox();
+    await page.mouse.move(lb.x + lb.width / 2, lb.y + lb.height / 2);
+    await page.mouse.down();
+    await sleep(1400);
+    await page.mouse.up();
+    await page.waitForSelector(".gate");
+    const qq = await page.$eval(".q", (e) => e.textContent);
+    const [x, y] = qq.match(/\d+/g).map(Number);
+    for (const d of String(x * y)) await page.click(`.key[data-k="${d}"]`);
+    await page.click('.key[data-k="✓"]');
+    await page.waitForSelector(".dash");
+  };
+  await openParent();
+  await page.click("#settings");
+  await page.click('#lang button[data-v="en"]');
+  await page.click("#save");
+  await page.waitForSelector(".dash");
+  await page.click("#back");
+  await page.waitForSelector("#play");
+  await sleep(600);
+  await shot("50-home-en");
+  check((await page.$eval(".bubble", (e) => e.textContent)) === "Hello נועה!", "English greeting bubble");
+  check(await page.$eval(".bubble bdi", (e) => e.textContent === "נועה"), "the name is isolated, so the ! stays at the end");
+  check((await said()).includes("Let's play!"), "the owl speaks English");
+  check((await page.$eval("#app", (e) => e.dir)) === "ltr", "English screens run left to right");
+  const HEB = /[\u0590-\u05FF]/;
+  await page.evaluate(() => {
+    const s = window.App.store.settings();
+    window.App.store.saveSettings(Object.assign({}, s, { skills: Object.assign({}, s.skills, { memory: true }) }));
+  });
+  await page.reload();
+  await page.click("#splash");
+  await page.waitForSelector("#play");
+  for (const skill of skills) {
+    for (const lv of [0, 2]) {
+      await page.evaluate(([sk, l]) => window.App.store.setLevel(sk, l), [skill, lv]);
+      await clearSaid();
+      await page.click(`.topic[data-skill="${skill}"]`);
+      await page.waitForSelector(`.stage.ex-${skill}`, { timeout: 8000 });
+      await sleep(250);
+      if (lv === 2) await shot(`en-${skill}`);
+      const ask = (await said()).slice(1);
+      check(ask.length > 0 && ask.every((t) => !HEB.test(t)), `${skill} L${lv + 1} in English: "${ask.join(" ")}"`);
+      await clearSaid();
+      await winRound();
+      const after = await said();
+      check(after.every((t) => !HEB.test(t)), `${skill} L${lv + 1}: answer phrases in English too` + JSON.stringify(after.filter((t) => HEB.test(t))));
+      await page.click("#close");
+      await page.waitForSelector("#play");
+    }
+  }
+  await openParent();
+  await page.click("#voices");
+  await page.waitForSelector(".voice-row");
+  const enKeys = await page.$$eval(".voice-row small", (els) => els.map((e) => e.textContent));
+  const enTexts = await page.$$eval(".voice-row span", (els) => els.map((e) => e.textContent));
+  check(enKeys.length > 600 && enKeys.every((k) => k.startsWith("en.")), `English voice check lists ${enKeys.length} phrases, keys start with en.`);
+  check(new Set(enKeys).size === enKeys.length, "English phrase keys are unique");
+  const bad = enTexts.filter((t) => !t || HEB.test(t) || t.includes("undefined") || t.includes("null"));
+  check(bad.length === 0, "every English phrase is English" + (bad.length ? ": " + bad.slice(0, 5).join(" | ") : ""));
+  require("fs").writeFileSync(path.join(OUT, "english-phrases.txt"), enTexts.join("\n"));
+  await page.click("#back");
+  await page.click("#back");
+  await page.waitForSelector("#play");
 
   // ---------- Offline ----------
   console.log("offline");

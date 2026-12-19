@@ -3,10 +3,10 @@
   "use strict";
 
   const App = window.App;
-  const D = App.data;
+  let D = App.dataHe; // the current language's data; see applySettings()
   const S = App.store;
   const A = App.audio;
-  const T = D.T;
+  let T = D.T;
 
   const $app = document.getElementById("app");
   const ROUNDS = 6;
@@ -38,20 +38,21 @@
   // ---------- Speech segments ----------
   const settings = () => S.settings() || S.newSettings();
   const gender = () => (settings().gender === "f" ? "f" : "m");
-  const he = (key, text) => ({ key, text, lang: "he" });
+  // A spoken segment in the current language. English keys get "en.".
+  const sp = (key, text) => ({ key: key && D.lang === "en" ? "en." + key : key, text, lang: D.lang });
 
   const seg = {
     p(name, g = gender()) {
       const v = D.PHRASES[name];
-      return typeof v === "string" ? he("p." + name, v) : he(`p.${name}.${g}`, v[g]);
+      return typeof v === "string" ? sp("p." + name, v) : sp(`p.${name}.${g}`, v[g]);
     },
     praise() {
       const i = Math.floor(Math.random() * D.PHRASES.praise.length);
-      return he("p.praise." + i, D.PHRASES.praise[i]);
+      return sp("p.praise." + i, D.PHRASES.praise[i]);
     },
-    name: () => ({ key: null, text: settings().name, lang: "he" }),
-    num: (n) => he("num." + n, D.NUM_HE[n]),
-    topic: (id) => he("topic." + id, D.TOPICS[id].name),
+    name: () => ({ key: null, text: settings().name, lang: D.lang }),
+    num: (n) => sp("num." + n, D.NUM[n]),
+    topic: (id) => sp("topic." + id, D.TOPICS[id].name),
   };
 
   // ---------- Guide character (the owl from Aleph and אחת שתיים שלוש) ----------
@@ -181,6 +182,9 @@
       if (view.cleanup) view.cleanup();
     }
     view = {};
+    const parent = /\bparent\b/.test(cls || "");
+    $app.dir = parent || D.lang === "he" ? "rtl" : "ltr";
+    $app.lang = parent ? "he" : D.lang;
     $app.className = "screen " + (cls || "");
     $app.innerHTML = html;
     $app.scrollTop = 0;
@@ -193,10 +197,15 @@
     if (e) e.addEventListener(evt, fn);
   }
 
+  function setLang(l) {
+    D = l === "he" ? App.dataHe : App.dataEn;
+    T = D.T;
+  }
   function applySettings() {
     const s = settings();
+    setLang(s.lang);
     A.setRate(s.rate);
-    A.setVoices({ he: s.voiceHe, en: "" });
+    A.setVoices({ he: s.voiceHe, en: s.voiceEn });
   }
 
   function start() {
@@ -211,7 +220,7 @@
       `<div class="parent-page welcome">
         <div class="hero">${GUIDE}</div>
         <h1 class="brand">קטנטנים</h1>
-        <p>ברוכים הבאים! משחק לימוד רגוע לגיל 3–4, בעברית: צבעים, צורות, חיות, ספירה, גדול וקטן, הגוף שלי, רגשות, מיון, צללים, זיכרון, מושגי מקום וסדרות.</p>
+        <p>ברוכים הבאים! משחק לימוד רגוע לגיל 3–4, באנגלית או בעברית: צבעים, צורות, חיות, ספירה, גדול וקטן, הגוף שלי, רגשות, מיון, צללים, זיכרון, מושגי מקום וסדרות.</p>
         <p class="muted">הינשוף מדבר, אז לא צריך לקרוא. אין טיימר, אין ניקוד ואין ✗ אדום. כל המידע נשמר על המכשיר הזה בלבד.</p>
         <button class="btn primary" id="go">הגדרות ראשונות</button>
       </div>`,
@@ -232,7 +241,7 @@
         <svg class="ring" viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/></svg>${ICON.lock}
       </button>
       <div class="home-top">
-        <div class="home-guide" id="guide">${GUIDE}<div class="bubble">שָׁלוֹם ${esc(s.name)}!</div></div>
+        <div class="home-guide" id="guide">${GUIDE}<div class="bubble">${D.UI.hello(`<bdi>${esc(s.name)}</bdi>`)}</div></div>
         <button class="play-btn" id="play" aria-label="מתחילים">${ICON.play}</button>
       </div>
       <div class="topics">${tiles}</div>
@@ -442,13 +451,13 @@
     const opts = shuffle([c, ...others(pool, c, [2, 3, 4][lv] - 1)]);
     const byId = (id) => D.COLORS.find((x) => x.id === id);
     choiceRound("colors", {
-      ask: [he(`color.ask.${c.id}`, T.colorAsk(c))],
+      ask: [sp(`color.ask.${c.id}`, T.colorAsk(c))],
       options: opts.map((o) => ({ id: o.id, html: balloon(o.hex) })),
       optCls: "float",
       answer: c.id,
-      yes: [he(`color.yes.${c.id}`, T.colorYes(c))],
-      wrongSay: (id) => [he(`color.is.${id}`, T.colorIs(byId(id)))],
-      reveal: [he(`color.here.${c.id}`, T.colorHere(c))],
+      yes: [sp(`color.yes.${c.id}`, T.colorYes(c))],
+      wrongSay: (id) => [sp(`color.is.${id}`, T.colorIs(byId(id)))],
+      reveal: [sp(`color.here.${c.id}`, T.colorHere(c))],
     });
   }
 
@@ -460,12 +469,12 @@
     const hues = shuffle(BRIGHT);
     const byId = (id) => D.SHAPES.find((x) => x.id === id);
     choiceRound("shapes", {
-      ask: [he(`shape.ask.${s.id}`, T.shapeAsk(s))],
+      ask: [sp(`shape.ask.${s.id}`, T.shapeAsk(s))],
       options: opts.map((o, i) => ({ id: o.id, html: shape(o.id, hues[i], lv === 2 && o.id !== "circle" ? randInt(-30, 30) : 0) })),
       answer: s.id,
-      yes: [he(`shape.yes.${s.id}`, T.shapeYes(s))],
-      wrongSay: (id) => [he(`shape.is.${id}`, T.shapeIs(byId(id)))],
-      reveal: [he(`shape.here.${s.id}`, T.shapeHere(s))],
+      yes: [sp(`shape.yes.${s.id}`, T.shapeYes(s))],
+      wrongSay: (id) => [sp(`shape.is.${id}`, T.shapeIs(byId(id)))],
+      reveal: [sp(`shape.here.${s.id}`, T.shapeHere(s))],
     });
   }
 
@@ -473,14 +482,14 @@
   function exCompare(lv) {
     const mode = lv === 0 ? "two" : lv === 1 ? pick(["three", "snake"]) : pick(["more", "more", "three", "snake"]);
     const it = pickAnswer("compare", D.ITEMS);
-    const sizeSeg = (word) => he(`size.is.${it.id}.${word}`, T.sizeIs(it, word));
+    const sizeSeg = (word) => sp(`size.is.${it.id}.${word}`, T.sizeIs(it, word));
 
     if (mode === "two" || mode === "three") {
       const word = mode === "two" ? pick(["big", "small"]) : pick(["biggest", "smallest"]);
       const sizes = mode === "two" ? { big: 1, small: 0.48 } : { biggest: 1, mid: 0.68, smallest: 0.4 };
       const opposite = { big: "small", small: "big", biggest: "smallest", smallest: "biggest" };
       return choiceRound("compare", {
-        ask: [he(`size.ask.${it.id}.${word}`, T.sizeAsk(it, word))],
+        ask: [sp(`size.ask.${it.id}.${word}`, T.sizeAsk(it, word))],
         options: shuffle(Object.keys(sizes)).map((k) => ({ id: k, html: `<span class="emo sized" style="--k:${sizes[k]}">${it.emoji}</span>` })),
         optsCls: "row",
         answer: word,
@@ -493,7 +502,7 @@
       const long = Math.random() < 0.5;
       const hue = pick(BRIGHT);
       const snake = (pct) => `<span class="snake" style="width:${pct}%;background:${hue}"><i></i></span>`;
-      const ask = he(`snake.ask.${long ? "long" : "short"}`, T.snakeAsk(long));
+      const ask = sp(`snake.ask.${long ? "long" : "short"}`, T.snakeAsk(long));
       return choiceRound("compare", {
         ask: [ask],
         options: shuffle([
@@ -502,9 +511,9 @@
         ]),
         optsCls: "col",
         answer: long ? "long" : "short",
-        yes: [he(`snake.is.${long ? "long" : "short"}`, T.snakeIs(long))],
-        wrongSay: (id) => [he(`snake.is.${id}`, T.snakeIs(id === "long"))],
-        reveal: [seg.p("here"), he(`snake.is.${long ? "long" : "short"}`, T.snakeIs(long))],
+        yes: [sp(`snake.is.${long ? "long" : "short"}`, T.snakeIs(long))],
+        wrongSay: (id) => [sp(`snake.is.${id}`, T.snakeIs(id === "long"))],
+        reveal: [seg.p("here"), sp(`snake.is.${long ? "long" : "short"}`, T.snakeIs(long))],
       });
     }
     // more / fewer: two plates
@@ -514,14 +523,14 @@
     const ids = ["a", "b"];
     const answer = ids[counts.indexOf(more ? hi : lo)];
     return choiceRound("compare", {
-      ask: [he(`more.ask.${it.id}.${more ? "more" : "less"}`, T.moreAsk(it, more))],
+      ask: [sp(`more.ask.${it.id}.${more ? "more" : "less"}`, T.moreAsk(it, more))],
       options: ids.map((id, i) => ({ id, html: `<span class="plate">${emo(it.emoji).repeat(counts[i])}</span>` })),
       optsCls: "row",
       answer,
       yes: [seg.p(more ? "hereMore" : "hereLess")],
       wrongSay: (id) => {
         const k = counts[ids.indexOf(id)];
-        return [he(`qty.here.${it.id}.${k}`, T.hereQty(it, k))];
+        return [sp(`qty.here.${it.id}.${k}`, T.hereQty(it, k))];
       },
       reveal: [seg.p(more ? "hereMore" : "hereLess")],
     });
@@ -589,8 +598,8 @@
     let n = randInt(lo, hi);
     const near = shuffle([n - 1, n + 1, n - 2, n + 2].filter((k) => k >= 1 && k <= Math.max(hi, 3)));
     const options = [n, ...near.slice(0, lv === 0 ? 1 : 2)].sort((a, b) => a - b);
-    const howMany = he(`count.ask.${it.id}`, T.howMany(it));
-    const total = he(`count.total.${it.id}.${n}`, T.total(it, n));
+    const howMany = sp(`count.ask.${it.id}`, T.howMany(it));
+    const total = sp(`count.total.${it.id}.${n}`, T.total(it, n));
     let items = [];
     choiceRound("count", {
       ask: [howMany],
@@ -623,7 +632,7 @@
             if (b.classList.contains("counted")) {
               A.sfx.tap();
               bounce(b);
-              talk([he("already." + (it.g === "f" ? "f" : "m"), D.ALREADY[it.g === "f" ? "f" : "m"])]);
+              talk([sp("already." + (it.g === "f" ? "f" : "m"), D.ALREADY[it.g === "f" ? "f" : "m"])]);
               return;
             }
             count++;
@@ -640,13 +649,13 @@
   // ---------- 5. Animals ----------
   function exAnimals(lv) {
     const byId = (id) => D.ANIMALS.find((a) => a.id === id);
-    const isSay = (id) => he(`animal.is.${id}`, T.animalIs(byId(id)));
+    const isSay = (id) => sp(`animal.is.${id}`, T.animalIs(byId(id)));
     if (lv === 2 && Math.random() < 0.5) {
       const a = pickAnswer("animals", D.ANIMALS.filter((x) => x.sound));
       const opts = shuffle([a, ...others(D.ANIMALS.filter((x) => x.sound !== a.sound), a, 2)]);
-      const yes = he(`animal.sound.yes.${a.id}`, T.soundYes(a));
+      const yes = sp(`animal.sound.yes.${a.id}`, T.soundYes(a));
       return choiceRound("animals", {
-        ask: [he(`animal.sound.ask.${a.id}`, T.soundAsk(a))],
+        ask: [sp(`animal.sound.ask.${a.id}`, T.soundAsk(a))],
         options: opts.map((o) => ({ id: o.id, html: emo(o.emoji) })),
         answer: a.id,
         yes: [yes],
@@ -657,9 +666,9 @@
     const pool = lv === 0 ? D.ANIMALS.filter((x) => x.easy) : D.ANIMALS;
     const a = pickAnswer("animals", pool);
     const opts = shuffle([a, ...others(pool, a, lv === 0 ? 1 : 2)]);
-    const yes = he(`animal.yes.${a.id}`, T.animalYes(a));
+    const yes = sp(`animal.yes.${a.id}`, T.animalYes(a));
     choiceRound("animals", {
-      ask: [he(`animal.ask.${a.id}`, T.animalAsk(a))],
+      ask: [sp(`animal.ask.${a.id}`, T.animalAsk(a))],
       options: opts.map((o) => ({ id: o.id, html: emo(o.emoji) })),
       answer: a.id,
       yes: [yes],
@@ -672,8 +681,8 @@
   const fits = (c, d) => c.id !== d.id && !c.excl.includes(d.id) && !d.excl.includes(c.id);
   const allThings = () => D.CATEGORIES.flatMap((c) => c.items);
   const thingById = (id) => allThings().find((t) => t.id === id);
-  const thingIs = (id) => he(`thing.is.${id}`, T.thingIs(thingById(id)));
-  const thingYes = (id) => he(`thing.yes.${id}`, T.thingYes(thingById(id)));
+  const thingIs = (id) => sp(`thing.is.${id}`, T.thingIs(thingById(id)));
+  const thingYes = (id) => sp(`thing.yes.${id}`, T.thingYes(thingById(id)));
 
   function exCategories(lv) {
     const cats = lv === 0 ? D.CATEGORIES.filter((c) => c.easy) : D.CATEGORIES;
@@ -683,7 +692,7 @@
       const d = pick(D.CATEGORIES.filter((x) => fits(c, x)));
       const odd = pick(d.items);
       const opts = shuffle([...shuffle(c.items).slice(0, 3), odd]);
-      const rest = he(`cat.rest.${c.id}`, c.rest);
+      const rest = sp(`cat.rest.${c.id}`, c.rest);
       return choiceRound("categories", {
         ask: [seg.p("oddOne")],
         options: opts.map((o) => ({ id: o.id, html: emo(o.emoji) })),
@@ -700,7 +709,7 @@
       .map((x) => pick(x.items));
     const opts = shuffle([t, ...distractors]);
     choiceRound("categories", {
-      ask: [he(`cat.ask.${c.id}`, c.ask)],
+      ask: [sp(`cat.ask.${c.id}`, c.ask)],
       options: opts.map((o) => ({ id: o.id, html: emo(o.emoji) })),
       answer: t.id,
       yes: [thingYes(t.id)],
@@ -716,13 +725,13 @@
     const opts = shuffle([e, ...others(pool, e, lv === 0 ? 1 : 2)]);
     const byId = (id) => D.EMOTIONS.find((x) => x.id === id);
     const story = lv === 2 && Math.random() < 0.5;
-    const yes = he(`feel.yes.${e.id}`, T.feelYes(e));
+    const yes = sp(`feel.yes.${e.id}`, T.feelYes(e));
     choiceRound("emotions", {
-      ask: story ? [he(`feel.story.${e.id}`, e.story), seg.p("howFeel")] : [he(`feel.ask.${e.id}`, T.feelAsk(e))],
+      ask: story ? [sp(`feel.story.${e.id}`, e.story), seg.p("howFeel")] : [sp(`feel.ask.${e.id}`, T.feelAsk(e))],
       options: opts.map((o) => ({ id: o.id, html: emo(o.emoji) })),
       answer: e.id,
       yes: [yes],
-      wrongSay: (id) => [he(`feel.is.${id}`, T.feelIs(byId(id)))],
+      wrongSay: (id) => [sp(`feel.is.${id}`, T.feelIs(byId(id)))],
       reveal: [seg.p("here"), yes],
     });
   }
@@ -733,13 +742,13 @@
     const b = pickAnswer("body", pool);
     const byId = (id) => D.BODY.find((x) => x.id === id);
     choiceRound("body", {
-      ask: [he(`body.ask.${b.id}`, T.bodyAsk(b))],
+      ask: [sp(`body.ask.${b.id}`, T.bodyAsk(b))],
       body: `<div class="kid-wrap">${BODY_SVG}</div>`,
       missCls: "missed",
       answer: b.id,
-      yes: [he(`body.yes.${b.id}`, T.bodyYes(b))],
-      wrongSay: (id) => [he(`body.is.${id}`, T.bodyIs(byId(id)))],
-      reveal: [he(`body.here.${b.id}`, T.bodyHere(b))],
+      yes: [sp(`body.yes.${b.id}`, T.bodyYes(b))],
+      wrongSay: (id) => [sp(`body.is.${id}`, T.bodyIs(byId(id)))],
+      reveal: [sp(`body.here.${b.id}`, T.bodyHere(b))],
     });
   }
 
@@ -752,32 +761,32 @@
     const byId = (id) => D.ANIMALS.find((x) => x.id === id);
     const unshade = (el) => el.querySelector(".shadow") && el.querySelector(".shadow").classList.remove("shadow");
     choiceRound("shadows", {
-      ask: [he(`shadow.ask.${a.id}`, T.shadowAsk(a))],
+      ask: [sp(`shadow.ask.${a.id}`, T.shadowAsk(a))],
       top: `<div class="target">${emo(a.emoji)}</div>`,
       options: opts.map((o) => ({ id: o.id, html: emo(o.emoji, "shadow") })),
       stageCls: "has-target",
       answer: a.id,
-      yes: [he(`animal.yes.${a.id}`, T.animalYes(a))],
-      wrongSay: (id) => [he(`shadow.is.${id}`, T.shadowIs(byId(id)))],
+      yes: [sp(`animal.yes.${a.id}`, T.animalYes(a))],
+      wrongSay: (id) => [sp(`shadow.is.${id}`, T.shadowIs(byId(id)))],
       onWrong: async (v, el) => unshade(el),
       onRight: async (v, el) => unshade(el),
       onReveal: async (v, el) => unshade(el),
-      reveal: [he(`shadow.here.${a.id}`, T.shadowHere(a))],
+      reveal: [sp(`shadow.here.${a.id}`, T.shadowHere(a))],
     });
   }
 
   // ---------- 10. Patterns: what comes next? ----------
-  const PATTERN_ITEMS = D.ITEMS.filter((i) => ["apple", "banana", "star", "flower", "fish", "balloon", "car", "cat", "ball", "duck", "strawberry", "frog"].includes(i.id));
+  const PATTERN_IDS = ["apple", "banana", "star", "flower", "fish", "balloon", "car", "cat", "ball", "duck", "strawberry", "frog"];
   function exPatterns(lv) {
     const type = pick([["AB"], ["AB", "AAB"], ["ABC", "ABB", "AABB"]][lv]);
-    const [a, b, c] = shuffle(PATTERN_ITEMS);
+    const [a, b, c] = shuffle(D.ITEMS.filter((i) => PATTERN_IDS.includes(i.id)));
     const sym = { A: a, B: b, C: c };
     const full = (type.repeat(6)).slice(0, 6).split("").map((ch) => sym[ch]);
     const shown = full.slice(0, 5);
     const ans = full[5];
     const choices = shuffle(lv === 0 ? [a, b] : [a, b, c]);
-    const sg = (it) => he(`sg.${it.id}`, it.sg);
-    const yesSeg = he(`sg.yes.${ans.id}`, `${ans.sg}!`);
+    const sg = (it) => sp(`sg.${it.id}`, it.sg);
+    const yesSeg = sp(`sg.yes.${ans.id}`, T.sgYes(ans));
     const cells = shown.map((it) => `<span class="cell">${emo(it.emoji)}</span>`).join("") + `<span class="cell slot" id="slot">?</span>`;
     // Name the row out loud, lighting each picture.
     async function sayRow(v, withAnswer) {
@@ -827,8 +836,8 @@
     recent.spatial = `${obj}.${rel}`;
     const g = gender();
     const where = (r) => D.PLACE_OBJECTS[obj][r];
-    const nowSay = (r) => he(`place.now.${pet.id}.${obj}.${r}`, T.placeNow(pet, where(r)));
-    const yes = he(`place.yes.${pet.id}.${obj}.${rel}`, T.placeYes(pet, where(rel)));
+    const nowSay = (r) => sp(`place.now.${pet.id}.${obj}.${r}`, T.placeNow(pet, where(r)));
+    const yes = sp(`place.yes.${pet.id}.${obj}.${rel}`, T.placeYes(pet, where(rel)));
     const art = obj === "table" ? TABLE_SVG : BOX_BACK;
     const zones = shuffle(rels)
       .map((r) => `<button class="zone z-${obj}-${r}" data-opt="${r}" aria-label="${r}"></button>`)
@@ -838,7 +847,7 @@
       if (p) p.className = `pet at-${obj}-${r}`;
     };
     choiceRound("spatial", {
-      ask: [he(`place.ask.${g}.${pet.id}.${obj}.${rel}`, T.placeAsk[g](pet, where(rel)))],
+      ask: [sp(`place.ask.${g}.${pet.id}.${obj}.${rel}`, T.placeAsk[g](pet, where(rel)))],
       body: `<div class="scene scene-${obj}" id="scene">${art}<span class="pet at-wait" id="pet">${pet.emoji}</span>${obj === "box" ? BOX_FRONT : ""}${zones}</div>`,
       missCls: "missed",
       answer: rel,
@@ -893,11 +902,11 @@
         A.sfx.tap();
         const a = D.ANIMALS.find((x) => x.id === card.dataset.id);
         open.push(card);
-        if (open.length === 1) return talk([he(`animal.name.${a.id}`, a.name)]);
+        if (open.length === 1) return talk([sp(`animal.name.${a.id}`, a.name)]);
         v.busy = true;
         const [c1, c2] = open;
         open = [];
-        await talk([he(`animal.name.${a.id}`, a.name)]);
+        await talk([sp(`animal.name.${a.id}`, a.name)]);
         if (v.dead) return;
         if (c1.dataset.id === c2.dataset.id) {
           c1.classList.add("matched");
@@ -946,7 +955,7 @@
     show(
       `<div class="confetti">${"<i></i>".repeat(14)}</div>
        <div class="end-guide">${GUIDE}</div>
-       <h1>כׇּל הַכָּבוֹד ${esc(s.name)}!</h1>
+       <h1>${D.UI.bravo(`<bdi>${esc(s.name)}</bdi>`)}</h1>
        <div class="sticker got big pop">${sticker}</div>
        <button class="round-btn" id="home" aria-label="הביתה">${ICON.home}</button>`,
       "end"
@@ -992,10 +1001,18 @@
 
   // ---------- Parent area ----------
   function voiceStatus() {
+    if (D.lang === "en") {
+      const enName = A.voiceName("en");
+      return `<p>שפת המשחק: <b>English</b></p>` +
+        (enName
+          ? `<p>קול אנגלי: <b dir="auto">${esc(enName)}</b></p>`
+          : `<p class="warn">לא נמצא קול אנגלי במכשיר. באייפון: הגדרות ← נגישות ← תוכן מדובר ← קולות ← English.</p>`);
+    }
     const heName = A.voiceName("he");
-    return heName
-      ? `<p>קול עברי: <b dir="auto">${esc(heName)}</b></p>`
-      : `<p class="warn">לא נמצא קול עברי במכשיר. באייפון: הגדרות ← נגישות ← תוכן מדובר ← קולות ← עברית. באנדרואיד: הגדרות ← המרת טקסט לדיבור ← התקנת עברית.</p>`;
+    return `<p>שפת המשחק: <b>עברית</b></p>` +
+      (heName
+        ? `<p>קול עברי: <b dir="auto">${esc(heName)}</b></p>`
+        : `<p class="warn">לא נמצא קול עברי במכשיר. באייפון: הגדרות ← נגישות ← תוכן מדובר ← קולות ← עברית. באנדרואיד: הגדרות ← המרת טקסט לדיבור ← התקנת עברית.</p>`);
   }
 
   function parentHome() {
@@ -1066,8 +1083,8 @@
       .join("")}</div>`;
   }
 
-  function voiceSelect(id, current) {
-    const opts = A.voices("he")
+  function voiceSelect(id, voiceLang, current) {
+    const opts = A.voices(voiceLang)
       .map((v) => `<option value="${esc(v.name)}" ${v.name === current ? "selected" : ""}>${esc(v.name)} (${esc(v.lang)}${v.local ? "" : ", רשת"})</option>`)
       .join("");
     return `<select id="${id}"><option value="">אוטומטי</option>${opts}</select>`;
@@ -1078,38 +1095,57 @@
     show(
       `<div class="parent-page form">
         <h1>${isNew ? "הגדרות ראשונות" : "הגדרות"}</h1>
+        <div class="field"><span>שפת המשחק</span>${segCtl("lang", [["en", "English"], ["he", "עברית"]], s.lang)}
+          <span class="sub">השפה שבה הינשוף מדבר אל הילד. אזור ההורים נשאר בעברית.</span></div>
         <label class="field"><span>שם הילד</span><input type="text" id="name" value="${esc(s.name)}" maxlength="20" autocomplete="off"></label>
-        <div class="field"><span>פנייה</span>${segCtl("gender", [["m", "בן — בּוֹא, שִׂים"], ["f", "בת — בּוֹאִי, שִׂימִי"]], s.gender)}</div>
+        <div class="field" id="gender-field"><span>פנייה (בעברית)</span>${segCtl("gender", [["m", "בן — בּוֹא, שִׂים"], ["f", "בת — בּוֹאִי, שִׂימִי"]], s.gender)}</div>
         <div class="field"><span>קצב דיבור</span>
           <div class="rate-row"><input type="range" id="rate" min="0.5" max="1.2" step="0.05" value="${s.rate}"><button type="button" class="btn small" id="try">נסו</button></div>
           <span class="sub">לילדים בני 3 עדיף קצב איטי.</span></div>
-        <div class="field"><span>קול עברי</span>${voiceSelect("voiceHe", s.voiceHe)}</div>
+        <div class="field" id="voiceHe-field"><span>קול עברי</span>${voiceSelect("voiceHe", "he", s.voiceHe)}</div>
+        <div class="field" id="voiceEn-field"><span>קול אנגלי</span>${voiceSelect("voiceEn", "en", s.voiceEn)}</div>
         <p class="error" id="err" hidden></p>
         <button class="btn primary" id="save">שמירה</button>
         ${isNew ? "" : `<button class="btn" id="cancel">ביטול</button>`}
       </div>`,
       "parent"
     );
-    $$("#gender button").forEach((b) =>
-      b.addEventListener("click", () => {
-        $$("#gender button").forEach((x) => x.classList.remove("on"));
-        b.classList.add("on");
-      })
+    // Only the fields for the chosen language are shown.
+    const showLangFields = () => {
+      const l = $("#lang .on").dataset.v;
+      $("#gender-field").hidden = l !== "he";
+      $("#voiceHe-field").hidden = l !== "he";
+      $("#voiceEn-field").hidden = l !== "en";
+    };
+    ["#gender", "#lang"].forEach((id) =>
+      $$(`${id} button`).forEach((b) =>
+        b.addEventListener("click", () => {
+          $$(`${id} button`).forEach((x) => x.classList.remove("on"));
+          b.classList.add("on");
+          showLangFields();
+        })
+      )
     );
+    showLangFields();
     const read = () => ({
       name: $("#name").value.trim(),
+      lang: $("#lang .on").dataset.v,
       gender: $("#gender .on").dataset.v,
       rate: Number($("#rate").value),
       voiceHe: $("#voiceHe").value,
+      voiceEn: $("#voiceEn").value,
       skills: s.skills,
     });
     on("#try", "click", () => {
       A.unlock();
       const f = read();
       A.setRate(f.rate);
-      A.setVoices({ he: f.voiceHe, en: "" });
+      A.setVoices({ he: f.voiceHe, en: f.voiceEn });
+      const was = D.lang;
+      setLang(f.lang);
       const c = D.COLORS[0];
-      A.say([seg.p("hello", f.gender), seg.p("letsPlay", f.gender), he(`color.ask.${c.id}`, T.colorAsk(c))]);
+      A.say([seg.p("hello", f.gender), seg.p("letsPlay", f.gender), sp(`color.ask.${c.id}`, T.colorAsk(c))]);
+      setLang(was);
     });
     on("#cancel", "click", () => {
       applySettings();
@@ -1140,7 +1176,7 @@
     section("משפטים קבועים");
     Object.keys(D.PHRASES).forEach((k) => {
       const v = D.PHRASES[k];
-      if (k === "praise") v.forEach((t, i) => add(he("p.praise." + i, t)));
+      if (k === "praise") v.forEach((t, i) => add(sp("p.praise." + i, t)));
       else if (typeof v === "string") add(seg.p(k));
       else ["m", "f"].forEach((gg) => add(seg.p(k, gg)));
     });
@@ -1148,83 +1184,83 @@
     S.SKILLS.forEach((id) => add(seg.topic(id)));
     section("🎨 צבעים");
     D.COLORS.forEach((c) => {
-      add(he(`color.ask.${c.id}`, T.colorAsk(c)));
-      add(he(`color.is.${c.id}`, T.colorIs(c)));
-      add(he(`color.yes.${c.id}`, T.colorYes(c)));
-      add(he(`color.here.${c.id}`, T.colorHere(c)));
+      add(sp(`color.ask.${c.id}`, T.colorAsk(c)));
+      add(sp(`color.is.${c.id}`, T.colorIs(c)));
+      add(sp(`color.yes.${c.id}`, T.colorYes(c)));
+      add(sp(`color.here.${c.id}`, T.colorHere(c)));
     });
     section("🔺 צורות");
     D.SHAPES.forEach((s) => {
-      add(he(`shape.ask.${s.id}`, T.shapeAsk(s)));
-      add(he(`shape.is.${s.id}`, T.shapeIs(s)));
-      add(he(`shape.yes.${s.id}`, T.shapeYes(s)));
-      add(he(`shape.here.${s.id}`, T.shapeHere(s)));
+      add(sp(`shape.ask.${s.id}`, T.shapeAsk(s)));
+      add(sp(`shape.is.${s.id}`, T.shapeIs(s)));
+      add(sp(`shape.yes.${s.id}`, T.shapeYes(s)));
+      add(sp(`shape.here.${s.id}`, T.shapeHere(s)));
     });
     section("🔢 ספירה");
     for (let n = 1; n <= 10; n++) add(seg.num(n));
-    ["m", "f"].forEach((ig) => add(he("already." + ig, D.ALREADY[ig])));
+    ["m", "f"].forEach((ig) => add(sp("already." + ig, D.ALREADY[ig])));
     section("🐘 גדול וקטן, ארוך וקצר");
     [true, false].forEach((l) => {
-      add(he(`snake.ask.${l ? "long" : "short"}`, T.snakeAsk(l)));
-      add(he(`snake.is.${l ? "long" : "short"}`, T.snakeIs(l)));
+      add(sp(`snake.ask.${l ? "long" : "short"}`, T.snakeAsk(l)));
+      add(sp(`snake.is.${l ? "long" : "short"}`, T.snakeIs(l)));
     });
     D.ITEMS.forEach((it) => {
       section(`${it.emoji} ${it.pl}`);
-      add(he(`count.ask.${it.id}`, T.howMany(it)));
-      for (let n = 1; n <= 8; n++) add(he(`count.total.${it.id}.${n}`, T.total(it, n)));
+      add(sp(`count.ask.${it.id}`, T.howMany(it)));
+      for (let n = 1; n <= 8; n++) add(sp(`count.total.${it.id}.${n}`, T.total(it, n)));
       ["big", "small", "biggest", "smallest"].forEach((w) => {
-        add(he(`size.ask.${it.id}.${w}`, T.sizeAsk(it, w)));
-        add(he(`size.is.${it.id}.${w}`, T.sizeIs(it, w)));
+        add(sp(`size.ask.${it.id}.${w}`, T.sizeAsk(it, w)));
+        add(sp(`size.is.${it.id}.${w}`, T.sizeIs(it, w)));
       });
-      add(he(`more.ask.${it.id}.more`, T.moreAsk(it, true)));
-      add(he(`more.ask.${it.id}.less`, T.moreAsk(it, false)));
-      for (let n = 1; n <= 6; n++) add(he(`qty.here.${it.id}.${n}`, T.hereQty(it, n)));
-      add(he(`sg.${it.id}`, it.sg));
+      add(sp(`more.ask.${it.id}.more`, T.moreAsk(it, true)));
+      add(sp(`more.ask.${it.id}.less`, T.moreAsk(it, false)));
+      for (let n = 1; n <= 6; n++) add(sp(`qty.here.${it.id}.${n}`, T.hereQty(it, n)));
+      add(sp(`sg.${it.id}`, it.sg));
     });
     section("🐶 חיות וצללים");
     D.ANIMALS.forEach((a) => {
-      add(he(`animal.ask.${a.id}`, T.animalAsk(a)));
-      add(he(`animal.is.${a.id}`, T.animalIs(a)));
-      add(he(`animal.yes.${a.id}`, T.animalYes(a)));
+      add(sp(`animal.ask.${a.id}`, T.animalAsk(a)));
+      add(sp(`animal.is.${a.id}`, T.animalIs(a)));
+      add(sp(`animal.yes.${a.id}`, T.animalYes(a)));
       if (a.sound) {
-        add(he(`animal.sound.ask.${a.id}`, T.soundAsk(a)));
-        add(he(`animal.sound.yes.${a.id}`, T.soundYes(a)));
+        add(sp(`animal.sound.ask.${a.id}`, T.soundAsk(a)));
+        add(sp(`animal.sound.yes.${a.id}`, T.soundYes(a)));
       }
-      add(he(`shadow.ask.${a.id}`, T.shadowAsk(a)));
-      add(he(`shadow.is.${a.id}`, T.shadowIs(a)));
-      add(he(`shadow.here.${a.id}`, T.shadowHere(a)));
+      add(sp(`shadow.ask.${a.id}`, T.shadowAsk(a)));
+      add(sp(`shadow.is.${a.id}`, T.shadowIs(a)));
+      add(sp(`shadow.here.${a.id}`, T.shadowHere(a)));
     });
     section("🧺 מה מתאים");
     D.CATEGORIES.forEach((c) => {
-      add(he(`cat.ask.${c.id}`, c.ask));
-      add(he(`cat.rest.${c.id}`, c.rest));
+      add(sp(`cat.ask.${c.id}`, c.ask));
+      add(sp(`cat.rest.${c.id}`, c.rest));
       c.items.forEach((t) => {
-        add(he(`thing.is.${t.id}`, T.thingIs(t)));
-        add(he(`thing.yes.${t.id}`, T.thingYes(t)));
+        add(sp(`thing.is.${t.id}`, T.thingIs(t)));
+        add(sp(`thing.yes.${t.id}`, T.thingYes(t)));
       });
     });
     section("😊 רגשות");
     D.EMOTIONS.forEach((e) => {
-      add(he(`feel.ask.${e.id}`, T.feelAsk(e)));
-      add(he(`feel.is.${e.id}`, T.feelIs(e)));
-      add(he(`feel.yes.${e.id}`, T.feelYes(e)));
-      add(he(`feel.story.${e.id}`, e.story));
+      add(sp(`feel.ask.${e.id}`, T.feelAsk(e)));
+      add(sp(`feel.is.${e.id}`, T.feelIs(e)));
+      add(sp(`feel.yes.${e.id}`, T.feelYes(e)));
+      add(sp(`feel.story.${e.id}`, e.story));
     });
     section("🖐️ הגוף שלי");
     D.BODY.forEach((b) => {
-      add(he(`body.ask.${b.id}`, T.bodyAsk(b)));
-      add(he(`body.is.${b.id}`, T.bodyIs(b)));
-      add(he(`body.yes.${b.id}`, T.bodyYes(b)));
-      add(he(`body.here.${b.id}`, T.bodyHere(b)));
+      add(sp(`body.ask.${b.id}`, T.bodyAsk(b)));
+      add(sp(`body.is.${b.id}`, T.bodyIs(b)));
+      add(sp(`body.yes.${b.id}`, T.bodyYes(b)));
+      add(sp(`body.here.${b.id}`, T.bodyHere(b)));
     });
     section("📦 עַל וּמִתַּחַת");
     D.PLACE_ANIMALS.forEach((a) =>
       Object.keys(D.PLACE_OBJECTS).forEach((obj) =>
         Object.keys(D.PLACE_OBJECTS[obj]).forEach((r) => {
           const w = D.PLACE_OBJECTS[obj][r];
-          add(he(`place.ask.${g}.${a.id}.${obj}.${r}`, T.placeAsk[g](a, w)));
-          add(he(`place.now.${a.id}.${obj}.${r}`, T.placeNow(a, w)));
-          add(he(`place.yes.${a.id}.${obj}.${r}`, T.placeYes(a, w)));
+          add(sp(`place.ask.${g}.${a.id}.${obj}.${r}`, T.placeAsk[g](a, w)));
+          add(sp(`place.now.${a.id}.${obj}.${r}`, T.placeNow(a, w)));
+          add(sp(`place.yes.${a.id}.${obj}.${r}`, T.placeYes(a, w)));
         })
       )
     );
@@ -1245,7 +1281,7 @@
     show(
       `<div class="parent-page">
         <div class="dash-head"><h1>בדיקת קול</h1><button class="btn small" id="back">חזרה</button></div>
-        <p class="muted">כל משפט מושמע בקול של המכשיר. הפנייה לפי ההגדרה הנוכחית (${g === "f" ? "בת" : "בן"}).</p>
+        <p class="muted">כל משפט מושמע בקול של המכשיר, בשפת המשחק הנוכחית (${D.lang === "en" ? "English" : "עברית"})${D.lang === "he" ? `. הפנייה לפי ההגדרה הנוכחית (${g === "f" ? "בת" : "בן"})` : ""}.</p>
         <div class="voice-list">${html}</div>
       </div>`,
       "parent"
