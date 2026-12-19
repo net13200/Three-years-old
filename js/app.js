@@ -1041,9 +1041,9 @@
             <div><b>${p.stickers.length}</b><span>מדבקות</span></div>
             <div><b>${S.enabledSkills().length}</b><span>נושאים פעילים</span></div>
           </div>
-          <p class="muted">כל נושא מתחיל ברמה 1. שלוש תשובות נכונות ברצף בניסיון הראשון — עולים רמה; כשצריך להראות את התשובה — יורדים רמה. אפשר גם לקבוע רמה ידנית.</p>
+          <p class="muted">הרמות נשמרות בנפרד לכל שפה — עכשיו מוצגות הרמות ב${D.lang === "en" ? "אנגלית" : "עברית"}. כל נושא מתחיל ברמה 1. שלוש תשובות נכונות ברצף בניסיון הראשון — עולים רמה; כשצריך להראות את התשובה — יורדים רמה. אפשר גם לקבוע רמה ידנית.</p>
         </div>
-        <h2>נושאים</h2>
+        <h2>נושאים — ${D.lang === "en" ? "English" : "עברית"}</h2>
         <div class="skills">${rows}</div>
         <div class="card-box">${voiceStatus()}</div>
         <button class="btn primary" id="settings">הגדרות</button>

@@ -12,10 +12,16 @@
   function freshSkill() {
     return { level: 0, streak: 0, rounds: 0, firstTry: 0 };
   }
-  function freshProgress() {
+  const LANGS = ["en", "he"];
+  function freshSkills() {
     const skills = {};
     SKILLS.forEach((id) => (skills[id] = freshSkill()));
-    return { skills, sessions: 0, stickers: [] };
+    return skills;
+  }
+  // Levels are kept per language, so English climbs from level 1 on its
+  // own; sessions and stickers are shared.
+  function freshProgress() {
+    return { byLang: { en: freshSkills(), he: freshSkills() }, sessions: 0, stickers: [] };
   }
 
   let state = load();
@@ -25,8 +31,13 @@
       const raw = localStorage.getItem(KEY);
       if (raw) {
         const s = JSON.parse(raw);
-        const progress = Object.assign(freshProgress(), s.progress);
-        SKILLS.forEach((id) => (progress.skills[id] = Object.assign(freshSkill(), (s.progress && s.progress.skills && s.progress.skills[id]) || {})));
+        const old = s.progress || {};
+        // Before levels were per language, everything was played in Hebrew.
+        const byLang = old.byLang || { he: old.skills || {} };
+        const progress = Object.assign(freshProgress(), { sessions: old.sessions || 0, stickers: old.stickers || [] });
+        LANGS.forEach((l) =>
+          SKILLS.forEach((id) => (progress.byLang[l][id] = Object.assign(freshSkill(), (byLang[l] && byLang[l][id]) || {})))
+        );
         const settings = s.settings ? Object.assign(newSettings(), s.settings) : null;
         if (settings) settings.skills = Object.assign(allOn(), settings.skills);
         return { settings, progress };
@@ -51,7 +62,8 @@
     return { name: "", lang: "en", gender: "m", rate: 0.85, voiceHe: "", voiceEn: "", skills: allOn() };
   }
 
-  const skill = (id) => state.progress.skills[id];
+  const lang = () => (state.settings && state.settings.lang === "he" ? "he" : "en");
+  const skill = (id, l = lang()) => state.progress.byLang[l][id];
   const level = (id) => skill(id).level;
 
   // ok: right the first time. Three in a row move the skill up a level;

@@ -308,6 +308,8 @@ const PRAISE = ["כׇּל הַכָּבוֹד!", "יָפֶה מְאוֹד!", "מ�
   await sleep(600);
   await shot("50-home-en");
   check((await page.$eval(".bubble", (e) => e.textContent)) === "Hello נועה!", "English greeting bubble");
+  check((await page.evaluate(() => window.App.store.level("shapes"))) === 0, "English levels start at level 1, separately");
+  check((await page.evaluate(() => window.App.store.skill("shapes", "he").level)) === 2, "Hebrew levels are kept");
   check(await page.$eval(".bubble bdi", (e) => e.textContent === "נועה"), "the name is isolated, so the ! stays at the end");
   check((await said()).includes("Let's play!"), "the owl speaks English");
   check((await page.$eval("#app", (e) => e.dir)) === "ltr", "English screens run left to right");
