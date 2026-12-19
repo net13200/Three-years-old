@@ -1260,6 +1260,11 @@
   }
 
   App.debug.allPhrases = allPhrases;
+  // Plays a fixed list of skills as one session (for demos and tests).
+  App.debug.session = (plan) => {
+    session = { round: 0, plan };
+    nextRound();
+  };
 
   // Start once the splash is gone (or right away if there is none).
   if (document.getElementById("splash")) document.addEventListener("sugi-splash-done", start, { once: true });
