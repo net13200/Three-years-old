@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "קטנטנים",
+  "short_name": "קטנטנים",
+  "description": "משחק לימוד רגוע בעברית לגיל 3–4: צבעים, צורות, חיות, ספירה, גדול וקטן, הגוף שלי, רגשות, מיון, צללים, זיכרון, מושגי מקום וסדרות — בלי אינטרנט.",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fef6e4",
+  "theme_color": "#fef6e4",
+  "categories": ["education", "kids"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "screenshots": [
+    { "src": "screenshots/home.png", "sizes": "780x1328", "type": "image/png", "form_factor": "narrow", "label": "מסך הבית" },
+    { "src": "screenshots/colors.png", "sizes": "780x1328", "type": "image/png", "form_factor": "narrow", "label": "צבעים" }
+  ]
+}
