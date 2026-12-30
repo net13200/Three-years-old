@@ -185,7 +185,7 @@
     { id: "eyes", g: "pl", the: "הָעֵינַיִם", level: 0 },
     { id: "nose", g: "m", the: "הָאַף", level: 0 },
     { id: "mouth", g: "m", the: "הַפֶּה", level: 0 },
-    { id: "ears", g: "pl", the: "הָאָזְנַיִם", level: 0 },
+    { id: "ears", g: "pl", the: "הָאׇזְנַיִם", level: 0 },
     { id: "hair", g: "pl", the: "הַשְּׂעָרוֹת", level: 1 },
     { id: "hands", g: "pl", the: "הַיָּדַיִם", level: 1 },
     { id: "feet", g: "pl", the: "הָרַגְלַיִם", level: 1 },

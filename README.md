@@ -77,6 +77,6 @@ node tests/voice.cjs
 
 כל push ל־`main` מתפרסם ב־GitHub Pages דרך GitHub Actions (`.github/workflows/pages.yml`).
 - תיקייה חדשה? להוסיף אותה לרשימת ה־`cp` ב־workflow.
-- בכל גרסה חדשה להעלות את `CACHE` ב־`sw.js` (`katantanim-v5` → `katantanim-v6`), אחרת טלפונים יישארו עם הגרסה הישנה.
+- בכל גרסה חדשה להעלות את `CACHE` ב־`sw.js` (`katantanim-v6` → `katantanim-v7`), אחרת טלפונים יישארו עם הגרסה הישנה.
 
 הכול נשמר ב־`localStorage` במכשיר בלבד. אין חשבון, אין שרת, אין אנליטיקס, אין פרסומות.

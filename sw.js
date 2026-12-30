@@ -1,6 +1,6 @@
 /* Offline support: everything the app needs is cached on install.
  * Bump CACHE on every release, or installed phones keep the old version. */
-const CACHE = "katantanim-v5";
+const CACHE = "katantanim-v6";
 const VOICE = "hebrew-voice"; // js/voice.js keeps the recorded Hebrew packs here itself
 const SHELL = [
   "./",
