@@ -50,7 +50,8 @@
       const i = Math.floor(Math.random() * D.PHRASES.praise.length);
       return sp("p.praise." + i, D.PHRASES.praise[i]);
     },
-    name: () => ({ key: null, text: settings().name, lang: D.lang }),
+    // A typed name cannot be recorded in advance, so in Hebrew it is shown, not spoken.
+    name: () => (D.lang === "he" ? null : { key: null, text: settings().name, lang: D.lang }),
     num: (n) => sp("num." + n, D.NUM[n]),
     topic: (id) => sp("topic." + id, D.TOPICS[id].name),
   };
@@ -177,6 +178,8 @@
   let view = null; // the current screen; .dead once it is left
   function show(html, cls) {
     A.stop();
+    const cap = document.getElementById("caption");
+    if (cap) cap.hidden = true;
     if (view) {
       view.dead = true;
       if (view.cleanup) view.cleanup();
@@ -206,7 +209,25 @@
     setLang(s.lang);
     A.setRate(s.rate);
     A.setVoices({ he: s.voiceHe, en: s.voiceEn });
+    if (s.lang === "he" && App.voice) App.voice.load();
   }
+
+  // When no voice at all can be heard, the line is shown for a moment.
+  A.onSilent = (text) => {
+    let c = document.getElementById("caption");
+    if (!c) {
+      c = document.createElement("div");
+      c.id = "caption";
+      c.className = "caption";
+      c.setAttribute("aria-live", "polite");
+      document.body.appendChild(c);
+    }
+    c.dir = "rtl";
+    c.textContent = text;
+    c.hidden = false;
+    clearTimeout(c.timer);
+    c.timer = setTimeout(() => (c.hidden = true), 1800 + text.length * 70);
+  };
 
   function start() {
     if (!S.settings()) return welcome();
@@ -1008,11 +1029,9 @@
           ? `<p>קול אנגלי: <b dir="auto">${esc(enName)}</b></p>`
           : `<p class="warn">לא נמצא קול אנגלי במכשיר. באייפון: הגדרות ← נגישות ← תוכן מדובר ← קולות ← English.</p>`);
     }
-    const heName = A.voiceName("he");
-    return `<p>שפת המשחק: <b>עברית</b></p>` +
-      (heName
-        ? `<p>קול עברי: <b dir="auto">${esc(heName)}</b></p>`
-        : `<p class="warn">לא נמצא קול עברי במכשיר. באייפון: הגדרות ← נגישות ← תוכן מדובר ← קולות ← עברית. באנדרואיד: הגדרות ← המרת טקסט לדיבור ← התקנת עברית.</p>`);
+    return `<p>שפת המשחק: <b>עברית</b></p>
+      <p>קול עברי: <b>נועה</b>, קול מוקלט מראש. ההקלטות יורדות ברקע בפעם הראשונה ואחר כך עובדות גם בלי רשת. עד שהן מגיעות מדבר קול המכשיר.</p>
+      <p><a href="listen.html" target="_blank" rel="noopener">האזנה לכל ההקלטות</a></p>`;
   }
 
   function parentHome() {
@@ -1099,10 +1118,10 @@
           <span class="sub">השפה שבה הינשוף מדבר אל הילד. אזור ההורים נשאר בעברית.</span></div>
         <label class="field"><span>שם הילד</span><input type="text" id="name" value="${esc(s.name)}" maxlength="20" autocomplete="off"></label>
         <div class="field" id="gender-field"><span>פנייה (בעברית)</span>${segCtl("gender", [["m", "בן — בּוֹא, שִׂים"], ["f", "בת — בּוֹאִי, שִׂימִי"]], s.gender)}</div>
-        <div class="field"><span>קצב דיבור</span>
+        <div class="field"><span id="rate-label">קצב דיבור</span>
           <div class="rate-row"><input type="range" id="rate" min="0.5" max="1.2" step="0.05" value="${s.rate}"><button type="button" class="btn small" id="try">נסו</button></div>
-          <span class="sub">לילדים בני 3 עדיף קצב איטי.</span></div>
-        <div class="field" id="voiceHe-field"><span>קול עברי</span>${voiceSelect("voiceHe", "he", s.voiceHe)}</div>
+          <span class="sub" id="rate-en">לילדים בני 3 עדיף קצב איטי.</span>
+          <span class="sub" id="rate-he">בעברית מדבר הקול המוקלט נועה, בקצב קבוע ונוח לילדים. הקצב כאן הוא לאנגלית.</span></div>
         <div class="field" id="voiceEn-field"><span>קול אנגלי</span>${voiceSelect("voiceEn", "en", s.voiceEn)}</div>
         <p class="error" id="err" hidden></p>
         <button class="btn primary" id="save">שמירה</button>
@@ -1114,7 +1133,9 @@
     const showLangFields = () => {
       const l = $("#lang .on").dataset.v;
       $("#gender-field").hidden = l !== "he";
-      $("#voiceHe-field").hidden = l !== "he";
+      $("#rate").hidden = $("#rate-en").hidden = l !== "en";
+      $("#rate-he").hidden = l !== "he";
+      $("#rate-label").textContent = l === "he" ? "קול" : "קצב דיבור";
       $("#voiceEn-field").hidden = l !== "en";
     };
     ["#gender", "#lang"].forEach((id) =>
@@ -1132,7 +1153,7 @@
       lang: $("#lang .on").dataset.v,
       gender: $("#gender .on").dataset.v,
       rate: Number($("#rate").value),
-      voiceHe: $("#voiceHe").value,
+      voiceHe: s.voiceHe || "",
       voiceEn: $("#voiceEn").value,
       skills: s.skills,
     });
@@ -1219,6 +1240,7 @@
     });
     section("🐶 חיות וצללים");
     D.ANIMALS.forEach((a) => {
+      add(sp(`animal.name.${a.id}`, a.name));
       add(sp(`animal.ask.${a.id}`, T.animalAsk(a)));
       add(sp(`animal.is.${a.id}`, T.animalIs(a)));
       add(sp(`animal.yes.${a.id}`, T.animalYes(a)));

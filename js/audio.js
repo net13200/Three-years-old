@@ -1,7 +1,11 @@
 /* Audio for קטנטנים.
  *
- * Speech uses the device's own Hebrew voice (Web Speech API). Each segment is
- * one utterance, so a phrase can be cut off cleanly when the child taps on.
+ * Hebrew is the recorded voice of the hebrew-voice-kit (js/voice.js and
+ * js/player.js, put on App.voice by index.html). Until its clips arrive the
+ * kit speaks with the device's Hebrew voice, and when there is no voice at all
+ * the text is shown as a caption (App.audio.onSilent). English uses the
+ * device's own English voice (Web Speech API), one utterance per segment, so
+ * a phrase can be cut off cleanly when the child taps on.
  * Sound effects are short WebAudio tones — no audio files. */
 (() => {
   "use strict";
@@ -79,6 +83,7 @@
 
   function stop() {
     token++;
+    if (App.voice) App.voice.hush();
     if (synth) synth.cancel();
     if (cutCurrent) cutCurrent();
   }
@@ -89,11 +94,18 @@
   async function say(segments) {
     stop();
     const my = token;
-    for (const seg of segments) {
+    segments = segments.filter((s) => s && (s.pause || s.text));
+    for (let i = 0; i < segments.length; i++) {
       if (my !== token) return false;
-      if (!seg) continue;
+      const seg = segments[i];
       if (seg.pause) await new Promise((r) => setTimeout(r, seg.pause));
-      else if (seg.text) await speakText(seg.text, seg.lang || "he");
+      else if ((seg.lang || "he") === "he" && App.voice) {
+        // Hebrew segments in a row are one sentence: one sound, no gaps.
+        const texts = [seg.text];
+        while (segments[i + 1] && segments[i + 1].text && (segments[i + 1].lang || "he") === "he") texts.push(segments[++i].text);
+        const heard = await App.voice.say(texts);
+        if (heard === null && my === token && App.audio.onSilent) App.audio.onSilent(texts.join(" "));
+      } else await speakText(seg.text, seg.lang || "he");
     }
     return my === token;
   }
@@ -150,6 +162,7 @@
   // iOS only lets audio start from a user gesture; call this from one.
   function unlock() {
     audioCtx();
+    if (App.voice) App.voice.unlock();
     if (synth && !unlock.done) {
       unlock.done = true;
       const u = new SpeechSynthesisUtterance(" ");

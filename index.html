@@ -56,6 +56,16 @@
 <script src="js/store.js"></script>
 <script src="js/app.js"></script>
 <script src="js/splash.js"></script>
+<script type="module">
+  // The recorded Hebrew voice (hebrew-voice-kit). The packs load in the
+  // background, only while the game speaks Hebrew (App.voice.load).
+  import { load } from "./js/voice.js";
+  import { say, hush, unlock } from "./js/player.js";
+  let loading = null;
+  window.App.voice = { say, hush, unlock, load: () => (loading ??= load("main")) };
+  for (const e of ["pointerdown", "click"]) addEventListener(e, unlock);
+  if (window.App.store.settings()?.lang === "he") setTimeout(window.App.voice.load, 1500);
+</script>
 <script>
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
     window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));

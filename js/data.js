@@ -76,7 +76,7 @@
   // easy: used from the first level. sound: used in "who says …?".
   const ANIMALS = [
     { id: "dog", emoji: "🐶", g: "m", name: "כֶּלֶב", the: "הַכֶּלֶב", sound: "הַב הַב", easy: true },
-    { id: "cat", emoji: "🐱", g: "m", name: "חָתוּל", the: "הֶחָתוּל", sound: "מְיָאוּ", easy: true },
+    { id: "cat", emoji: "🐱", g: "m", name: "חָתוּל", the: "הֶחָתוּל", sound: "מִיָּאוּ", easy: true },
     { id: "cow", emoji: "🐮", g: "f", name: "פָּרָה", the: "הַפָּרָה", sound: "מוּ", easy: true },
     { id: "duck", emoji: "🦆", g: "m", name: "בַּרְוָז", the: "הַבַּרְוָז", sound: "גַּע גַּע", easy: true },
     { id: "fish", emoji: "🐟", g: "m", name: "דָּג", the: "הַדָּג", easy: true },
@@ -85,7 +85,7 @@
     { id: "rabbit", emoji: "🐰", g: "m", name: "אַרְנָב", the: "הָאַרְנָב", easy: true },
     { id: "rooster", emoji: "🐓", g: "m", name: "תַּרְנְגוֹל", the: "הַתַּרְנְגוֹל", sound: "קוּקוּרִיקוּ" },
     { id: "sheep", emoji: "🐑", g: "f", name: "כִּבְשָׂה", the: "הַכִּבְשָׂה", sound: "מֶה מֶה" },
-    { id: "frog", emoji: "🐸", g: "f", name: "צְפַרְדֵּעַ", the: "הַצְּפַרְדֵּעַ", sound: "קְוָה קְוָה" },
+    { id: "frog", emoji: "🐸", g: "f", name: "צְפַרְדֵּעַ", the: "הַצְּפַרְדֵּעַ", sound: "קְוָוה קְוָוה" },
     { id: "owl", emoji: "🦉", g: "m", name: "יַנְשׁוּף", the: "הַיַּנְשׁוּף", sound: "הוּ הוּ" },
     { id: "monkey", emoji: "🐵", g: "m", name: "קוֹף", the: "הַקּוֹף", sound: "אוּ אוּ אָה אָה" },
     { id: "giraffe", emoji: "🦒", g: "f", name: "גִּ'ירָפָה", the: "הַגִּ'ירָפָה" },

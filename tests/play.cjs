@@ -5,7 +5,10 @@
  *
  * Plays every skill at every level on the right path, the wrong-answer path
  * for a few skills, a full mixed session to the sticker, the parent area,
- * every phrase in the voice check, and finally reloads offline. */
+ * every phrase in the voice check, and finally reloads offline.
+ * The recorded Hebrew voice (js/player.js) is replaced by a stub that logs each
+ * line; at the end every Hebrew line said during the run must have a clip in
+ * voice/clips.json. tests/voice.cjs tests the real player. */
 const path = require("path");
 let pw;
 try {
@@ -46,6 +49,22 @@ const MOCK = () => {
   Object.defineProperty(window, "speechSynthesis", { value: synth, configurable: true });
 };
 
+// Stands in for the kit's js/player.js: logs each Hebrew text, "ends" ~15 ms later.
+const PLAYER_STUB = `
+  let turn = 0;
+  export function unlock() {}
+  export function hush() { turn++; }
+  export async function say(texts) {
+    hush();
+    const mine = turn;
+    for (const t of [texts].flat()) {
+      window.__said.push({ text: t, lang: "he-IL" });
+      window.__hear && window.__hear(t);
+    }
+    await new Promise((r) => setTimeout(r, 15));
+    return mine === turn;
+  }`;
+
 const errors = [];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function check(cond, msg) {
@@ -58,7 +77,10 @@ const PRAISE = ["כׇּל הַכָּבוֹד!", "יָפֶה מְאוֹד!", "מ�
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ ...devices["iPhone 12 Pro"], deviceScaleFactor: 1 });
   await ctx.addInitScript(MOCK);
+  await ctx.route("**/js/player.js", (r) => r.fulfill({ contentType: "text/javascript", body: PLAYER_STUB }));
   const page = await ctx.newPage();
+  const heardSet = new Set(); // every Hebrew text said, kept across reloads
+  await page.exposeFunction("__hear", (t) => heardSet.add(t));
   page.on("pageerror", (e) => errors.push("pageerror: " + e.message));
   page.on("console", (m) => m.type() === "error" && errors.push("console: " + m.text()));
 
@@ -117,7 +139,8 @@ const PRAISE = ["כׇּל הַכָּבוֹד!", "יָפֶה מְאוֹד!", "מ�
   await page.waitForSelector("#play");
   await sleep(600);
   await shot("03-home");
-  check((await said()).includes("נועה"), "home greets the child by name");
+  check(!(await said()).includes("נועה"), "a typed name is shown, not spoken, in Hebrew");
+  check(await page.$eval(".bubble", (b) => b.textContent.includes("נועה")), "the bubble greets the child by name");
   check((await said()).includes("בּוֹאִי נְשַׂחֵק!"), "girl form: בּוֹאִי נְשַׂחֵק");
   check((await page.$$(".topic")).length === 12, "12 topic tiles on the home screen");
 
@@ -363,6 +386,13 @@ const PRAISE = ["כׇּל הַכָּבוֹד!", "יָפֶה מְאוֹד!", "מ�
   await page.waitForSelector("#play", { timeout: 8000 });
   check(true, "reloads with the network off");
   await ctx.setOffline(false);
+
+  // Every Hebrew line said in the run has a recorded clip.
+  const heard = [...heardSet];
+  const clips = JSON.parse(require("fs").readFileSync(path.join(__dirname, "..", "voice", "clips.json"), "utf8")).clips;
+  const { find } = await import(require("url").pathToFileURL(path.join(__dirname, "..", "js", "voice.js")).href);
+  const none = heard.filter((t) => !find(clips, t));
+  check(heard.length > 100 && !none.length, `all ${heard.length} Hebrew lines said in the run have a clip` + (none.length ? ": " + none.join(" | ") : ""));
 
   check(errors.length === 0, "no page or console errors" + (errors.length ? ": " + errors.join(" | ") : ""));
   await browser.close();

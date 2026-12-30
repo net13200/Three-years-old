@@ -682,3 +682,11 @@ input[type="text"]:focus, select:focus { outline: none; border-color: var(--leaf
 .switch span::after { content: ""; position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform 0.2s ease; }
 .switch input:checked + span { background: var(--leaf); }
 .switch input:checked + span::after { transform: translateX(-18px); }
+
+/* A spoken line shown when no voice can be heard. */
+.caption {
+  position: fixed; inset-inline: 12px; bottom: calc(14px + env(safe-area-inset-bottom));
+  z-index: 50; padding: 10px 16px; border-radius: 18px; text-align: center;
+  background: rgba(40, 30, 70, .88); color: #fff; font-size: 1.25rem; line-height: 1.35;
+  pointer-events: none;
+}

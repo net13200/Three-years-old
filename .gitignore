@@ -1,2 +1,4 @@
 tests/out/
 node_modules/
+tools/voice/takes/
+__pycache__/
